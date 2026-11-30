@@ -229,11 +229,21 @@
       border-top: 1px solid rgba(255,255,255,0.05);
       margin-top: 3rem;
     }
+    /* "← Back to FeetBit" when a partner app sent the guest here (?back=…&from=…, allow-listed on the server) */
+    header { position: relative; }
+    .partner-back {
+      position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 4px;
+      padding: 8px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; text-decoration: none;
+      color: var(--qp-text, #fff); background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .partner-back:active { transform: scale(0.96); }
   </style>
 </head>
 <body>
   <!-- Dynamic Branded Header -->
   <header>
+    <a id="partnerBack" class="partner-back qp-hidden" href="#" rel="noopener">← Back</a>
     <img id="venueLogo" class="venue-logo" src="" alt="Logo">
     <h1 class="qp-h2" id="venueName">Loading...</h1>
     <p class="venue-welcome" id="welcomeMessage">Connecting to venue...</p>
@@ -306,6 +316,18 @@
 
   <script>
     const slug = window.location.pathname.split('/').pop();
+
+    // a partner app sent the guest here: show a way back (the server only confirms allow-listed origins)
+    (function partnerBackLink() {
+      const q = new URLSearchParams(location.search);
+      if (!q.get('back')) return;
+      fetch(`/api/public-config?back=${encodeURIComponent(q.get('back'))}&from=${encodeURIComponent(q.get('from') || '')}`)
+        .then(r => r.json()).then(c => {
+          if (!c.back) return;
+          const a = document.getElementById('partnerBack');
+          a.href = c.back.url; a.textContent = `← Back to ${c.back.label}`; a.classList.remove('qp-hidden');
+        }).catch(() => {});
+    })();
     let venue = null;
     let ws = null;
 
