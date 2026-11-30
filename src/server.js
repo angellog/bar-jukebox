@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const { parseOrigins, partnerLink } = require('./utils/partner');
 const cookieParser = require('cookie-parser');
 const { v4: uuidv4 } = require('uuid');
 const WebSocket = require('ws');
@@ -386,9 +387,13 @@ app.get('/login', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'login.html'));
 });
 
+// Partner apps (e.g. the FeetBit store): "← Back to <name>" on the guest page — src/utils/partner.js
+const PARTNER_ORIGINS = parseOrigins(process.env.PARTNER_ORIGINS);
+const partnerBack = (back, from) => partnerLink(back, from, PARTNER_ORIGINS);
+
 // Public, non-secret settings the static pages need.
 app.get('/api/public-config', (req, res) => {
-  res.json({ supportEmail: process.env.SUPPORT_EMAIL || null });
+  res.json({ supportEmail: process.env.SUPPORT_EMAIL || null, back: partnerBack(req.query.back, req.query.from) });
 });
 
 app.get('/register', (req, res) => {
