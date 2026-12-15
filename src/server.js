@@ -795,6 +795,30 @@ app.get('/auth/spotify/callback', async (req, res) => {
     if (!code || !venueId) return res.status(400).send('Invalid or expired Spotify authorization. Please try connecting again from your dashboard.');
 
     const tokens = await spotify.exchangeCode(code);
+
+    // Check Spotify will actually serve this account before calling it connected.
+    try {
+      const me = await spotify.getMe(tokens.access_token);
+      tokens.email = me.email;
+      console.log(`[Spotify Connect] venue ${venueId} -> ${me.email || 'unknown email'} (${me.product || 'unknown plan'})`);
+    } catch (e) {
+      if (e.notRegistered) {
+        console.error(`[Spotify Connect] venue ${venueId}: account not on the allowed users list`);
+        const back = await db.getVenueById(venueId);
+        return res.status(403).send(`<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1">
+<body style="font-family:system-ui;max-width:560px;margin:48px auto;padding:0 20px;line-height:1.5">
+<h2>Spotify refused this account</h2>
+<p>The Spotify account you just signed in with is <b>not on QueuePlay's allowed users list</b>, so Spotify blocks it. Nothing was changed.</p>
+<ol>
+<li>Go to <a href="https://www.spotify.com/account/overview/" target="_blank" rel="noopener">spotify.com/account</a> and check which email you're signed in with.</li>
+<li>That exact email must be listed in the Spotify Developer Dashboard → QueuePlay app → User Management.</li>
+<li>If it's the wrong account, log out at spotify.com, log in with the venue's account, then connect again.</li>
+</ol>
+<p><a href="/admin/${back ? back.slug : ''}">← Back to the dashboard</a></p></body>`);
+      }
+      console.error('[Spotify Connect] profile check failed:', e.message);
+    }
+
     await db.updateVenueSpotifyTokens(venueId, tokens);
 
     const venue = await db.getVenueById(venueId);
