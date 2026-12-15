@@ -7,6 +7,8 @@ async function spotifyError(prefix, response) {
   const detail = body.error?.message || body.error_description || response.statusText;
   const err = new Error(`${prefix} (Spotify ${response.status}: ${detail})`);
   err.status = response.status;
+  // Development Mode apps only accept Spotify accounts listed under User Management.
+  err.notRegistered = response.status === 403 && /not registered/i.test(detail);
   return err;
 }
 

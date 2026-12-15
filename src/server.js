@@ -224,6 +224,8 @@ async function getVenueSpotifyToken(venue, { force = false } = {}) {
   return tokens.access_token;
 }
 
+const NOT_REGISTERED_MSG = "Spotify blocked this venue's Spotify account: it isn't on QueuePlay's allowed users list. Ask QueuePlay support to add it, or reconnect Spotify with an account that's already allowed.";
+
 const NOT_CONNECTED_MSG = "This venue hasn't connected Spotify yet. Ask the staff to connect it in the admin dashboard.";
 
 // Venue setting wins (0 = no cooldown); fall back to the plan default when unset.
@@ -468,7 +470,9 @@ app.get('/api/venue/:venueSlug/search', resolveVenue, async (req, res) => {
     res.json({ results });
   } catch (error) {
     console.error('[Search Error]', error.message);
-    res.status(502).json({ error: 'Search is unavailable right now. Please try again.' });
+    res.status(502).json({ error: error.notRegistered
+      ? "This venue's music isn't set up right now. Please let the staff know."
+      : 'Search is unavailable right now. Please try again.' });
   }
 });
 
@@ -861,7 +865,7 @@ app.get('/api/venue/:venueSlug/admin/devices', resolveVenue, venueAdminAuth, asy
     res.json({ devices: devices.map(d => ({ id: d.id, name: d.name, type: d.type, active: d.is_active, restricted: d.is_restricted, volume: d.volume_percent })) });
   } catch (error) {
     console.error('[Devices Error]', error.message);
-    res.status(502).json({ error: 'Could not load Spotify devices' });
+    res.status(502).json({ error: error.notRegistered ? NOT_REGISTERED_MSG : 'Could not load Spotify devices' });
   }
 });
 
@@ -940,6 +944,7 @@ app.post('/api/venue/:venueSlug/admin/music/:action', resolveVenue, venueAdminAu
     console.error(`[Music ${req.params.action} Error]`, error.message);
     const msg = error.status === 404
       ? 'Speaker not found. Open Spotify on that device (or the Player page) and try again.'
+      : error.notRegistered ? NOT_REGISTERED_MSG
       : error.status === 400 ? error.message : 'Spotify could not do that right now.';
     res.status(error.status === 400 ? 400 : 502).json({ error: msg, status: engine.status(id) });
   }

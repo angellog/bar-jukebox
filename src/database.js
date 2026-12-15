@@ -9,6 +9,8 @@ class QueuePlayDB {
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 5000,
     });
+    // An idle client dropped by Postgres (restart, restore, failover) must not crash the server.
+    this.pool.on('error', (err) => console.error('[DB Pool Error]', err.message));
   }
 
   async initializeSchema() {
