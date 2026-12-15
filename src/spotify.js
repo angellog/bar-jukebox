@@ -3,8 +3,11 @@
 // ============================================
 
 async function spotifyError(prefix, response) {
-  const body = await response.json().catch(() => ({}));
-  const detail = body.error?.message || body.error_description || response.statusText;
+  // Spotify sometimes answers in plain text (e.g. 403 "The user is not registered..."), not JSON.
+  const text = await response.text().catch(() => '');
+  let body = {};
+  try { body = JSON.parse(text); } catch { body = {}; }
+  const detail = body.error?.message || body.error_description || text.trim().slice(0, 200) || response.statusText;
   const err = new Error(`${prefix} (Spotify ${response.status}: ${detail})`);
   err.status = response.status;
   // Development Mode apps only accept Spotify accounts listed under User Management.
