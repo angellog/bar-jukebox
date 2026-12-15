@@ -446,9 +446,10 @@ class QueuePlayDB {
         spotify_refresh_token = $2,
         spotify_token_expires_at = $3,
         spotify_connected = 1,
+        spotify_email = COALESCE($5, spotify_email),
         updated_at = CURRENT_TIMESTAMP
       WHERE id = $4`,
-      [tokens.access_token, tokens.refresh_token, tokens.expires_at, venueId]
+      [tokens.access_token, tokens.refresh_token, tokens.expires_at, venueId, tokens.email || null]
     );
   }
 

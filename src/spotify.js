@@ -118,6 +118,17 @@ class SpotifyService {
     };
   }
 
+  // The Spotify account behind a token. Throws with err.notRegistered when the
+  // account isn't on the app's User Management list (Development Mode).
+  async getMe(token) {
+    const response = await fetch('https://api.spotify.com/v1/me', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!response.ok) throw await spotifyError('Profile lookup failed', response);
+    const data = await response.json();
+    return { email: data.email || null, name: data.display_name || null, product: data.product || null };
+  }
+
   async refreshToken(refreshToken) {
     const response = await fetch('https://accounts.spotify.com/api/token', {
       method: 'POST',
