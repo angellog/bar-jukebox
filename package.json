@@ -6,10 +6,11 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "check": "node --check src/server.js && node --check src/database.js && node --check src/spotify.js",
+    "check": "node --check src/server.js && node --check src/database.js && node --check src/spotify.js && node --check src/utils/partner.js",
     "smoke": "node scripts/smoke-test.js",
     "test:engine": "node scripts/engine-test.js",
-    "test:billing": "node scripts/billing-test.js"
+    "test:billing": "node scripts/billing-test.js",
+    "test:partner": "node scripts/partner-test.js"
   },
   "keywords": [
     "jukebox",
